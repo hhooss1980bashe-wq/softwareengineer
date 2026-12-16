@@ -10,7 +10,7 @@ class Checks(unittest.TestCase):
         notebook = json.loads((ROOT/"analysis.ipynb").read_text(encoding="utf8"))
         for cell in notebook["cells"]:
             if cell["cell_type"] == "code":
-                compile(cell["source"],cell["id"],"exec")
+                compile("".join(cell["source"]), cell["id"], "exec")
 
     def test_iqr(self):
         self.assertEqual(unusual(pd.Series([1,2,2,3,99])).tolist(), [False]*4+[True])
