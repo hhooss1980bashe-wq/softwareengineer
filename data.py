@@ -4,7 +4,7 @@ from io import BytesIO
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
-SEASONS = {1:'Spring', 2:'Summer', 3:'Fall', 4:'Winter'}
+SEASONS = {1:'Winter', 2:'Spring', 3:'Summer', 4:'Fall'}
 WEATHER = {1:'Clear/clouds', 2:'Mist/clouds', 3:'Light rain/snow', 4:'Severe'}
 METRICS = ['cnt','casual','registered','temp','atemp','hum','windspeed']
 GROUPS = ['Season','Weather','Day type','yr','mnth','weekday','holiday']
@@ -51,3 +51,4 @@ def describe(x):
                       'sample variance':x.var(),'sample SD':x.std(),
                       **{f'P{p}':x.quantile(p/100) for p in [5,25,50,75,95]},
                       'IQR flags':unusual(x).sum()})
+
