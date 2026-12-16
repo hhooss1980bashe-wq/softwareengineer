@@ -31,6 +31,8 @@ Fanaee-T, H. (2013). [Bike Sharing](https://doi.org/10.24432/C5W894). UCI Machin
 
 Select a year and choose day or hour. The explorer flags unusual observations. The visuals tab builds charts for selected variables. The probability tab changes the demand cutoff and event conditions. The testing lab supports one-sample and Welch t tests, ANOVA, chi-square, Pearson and Spearman methods at 1%, 5% and 10%.
 
+![Streamlit dashboard showing the daily rental histogram](docs/gui-preview.jpg)
+
 ## Git
 
 The package includes history.bundle with the local history, branches and existing tags. From the extracted package, run git clone history.bundle bike-history, then git -C bike-history log --oneline --all --graph. Use the packaged source directory for immediate access to the UCI archive.
