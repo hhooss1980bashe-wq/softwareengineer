@@ -20,6 +20,9 @@ from data import ROOT, describe
 SOURCE = "Fanaee-T, H. (2013). Bike Sharing. UCI Machine Learning Repository. CC BY 4.0."
 DOI = "https://doi.org/10.24432/C5W894"
 FIGURES = ROOT / "figures"
+SUBMISSION = ROOT.parent / "Submission"
+if ROOT.parent.name == "work" and (ROOT.parent.parent / "outputs").is_dir():
+    SUBMISSION = ROOT.parent.parent / "outputs" / "Submission"
 NAVY = "#132B3F"
 TEAL = "#087E79"
 
@@ -195,7 +198,8 @@ def report(f):
         canvas.drawString(72, 34, "CAPITAL BIKESHARE  /  2011–2012")
         canvas.drawRightString(doc.pagesize[0] - 72, 34, str(doc.page))
 
-    doc = SimpleDocTemplate(str(ROOT / "Bike_Sharing_Report.pdf"), title="Bike Sharing Demand", topMargin=45, bottomMargin=55)
+    SUBMISSION.mkdir(exist_ok=True)
+    doc = SimpleDocTemplate(str(SUBMISSION / "Bike_Sharing_Report.pdf"), title="Bike Sharing Demand", topMargin=45, bottomMargin=55)
     doc.build(content, onFirstPage=footer, onLaterPages=footer)
 
 
@@ -272,7 +276,8 @@ def slides(f):
          ["Each coefficient describes the historical daily records. Pearson uses values and Spearman uses ranks."], table="correlations")
     page("What the records can tell us", "Demonstrate the app by switching the observation unit and rerunning a test. Invite each group member to explain a result.",
          [f["short"][0] + " " + f["short"][1], f["limits"], DOI])
-    deck.save(ROOT / "Bike_Sharing_Presentation.pptx")
+    SUBMISSION.mkdir(exist_ok=True)
+    deck.save(SUBMISSION / "Bike_Sharing_Presentation.pptx")
 
 
 if __name__ == "__main__":

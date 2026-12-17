@@ -39,3 +39,15 @@ class Checks(unittest.TestCase):
             d.to_csv(Path(folder)/"day.csv",index=False)
             with self.assertRaises(ValueError):
                 load(folder)
+
+    def test_lesson_data(self):
+        from readable import readable
+        day, hour = load(verbose=False)
+        for raw in (day, hour):
+            view = readable(raw)
+            self.assertEqual(view["Total rentals"].sum(), 3292679)
+            self.assertTrue((view["Casual"] + view["Registered"] == view["Total rentals"]).all())
+            self.assertTrue(view["Humidity (%)"].between(0, 100).all())
+        self.assertEqual(readable(day)["Weekday"].iloc[0], "Saturday")
+        self.assertEqual(readable(hour)["Hour"].iloc[0], "00:00")
+        self.assertEqual(len(list(ROOT.glob("0[1-8]_*.py"))), 8)

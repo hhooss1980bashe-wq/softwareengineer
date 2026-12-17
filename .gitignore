@@ -5,3 +5,4 @@ dataset/*.csv
 dataset/*.zip
 *.tmp
 figures/
+.idea/
