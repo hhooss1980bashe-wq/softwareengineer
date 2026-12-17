@@ -1,5 +1,9 @@
 # Bike sharing demand in Washington, DC
 
+**[Open the live Bike Sharing Demand GUI](https://dc-bike-sharing-demand.streamlit.app/)**
+
+Explore the data, view charts, calculate probabilities, and run hypothesis tests directly in your browser. No installation is required.
+
 This Probability and Statistics project analyzes Capital Bikeshare trips in 2011 and 2012. The notebook covers data quality, descriptive statistics, probability, sampling, hypothesis tests and environmental associations.
 
 | File | Purpose |
