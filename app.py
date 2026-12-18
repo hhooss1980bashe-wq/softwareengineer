@@ -16,9 +16,13 @@ GROUPS = ["Season", "Weather", "Day type", "yr", "mnth", "weekday", "holiday"]
 
 
 @st.cache_data
-def load():
-    day = pd.read_csv(ROOT / "dataset/day.csv")
-    hour = pd.read_csv(ROOT / "dataset/hour.csv")
+def load(root, timestamps):
+    day = pd.read_csv(root / "dataset/day.csv")
+    hour = pd.read_csv(root / "dataset/hour.csv")
+    return day, hour
+
+
+def validate(day, hour):
     for table, shape, key in [
         (day, (731, 16), ["dteday"]),
         (hour, (17379, 17), ["dteday", "hr"]),
@@ -27,7 +31,11 @@ def load():
             raise ValueError("Check the source file dimensions, missing cells and time keys.")
         if not (table.casual + table.registered == table.cnt).all():
             raise ValueError("Rental components do not match total.")
-        table["dteday"] = pd.to_datetime(table.dteday, format="mixed")
+        table["dteday"] = pd.to_datetime(table.dteday, format="mixed", errors="coerce")
+        if not (table.dteday.dt.year - 2011 == table.yr).all():
+            raise ValueError("Year codes disagree with the dates.")
+        if "hr" in table and not table.hr.isin(range(24)).all():
+            raise ValueError("Hour outside 0 to 23.")
         table["Season"] = table.season.map(SEASONS)
         table["Weather"] = table.weathersit.map(WEATHER)
         table["Day type"] = table.workingday.map({0: "Other", 1: "Working"})
@@ -149,6 +157,30 @@ def chart(df, kind, y="cnt", group="Season", x="temp", bins=18):
         ax.plot(m.index, m, color=teal, marker="o")
         ax.set_ylabel("Mean " + y)
         ax.tick_params(axis="x", labelrotation=20)
+    if kind != "Heatmap":
+        suffix = " per " + unit.lower() if y in ["cnt", "registered", "casual"] else " (index)"
+        if kind == "Histogram":
+            ax.set_xlabel(labels[y] + suffix)
+        else:
+            ax.set_ylabel(
+                ("Mean " if kind in ["Monthly trend", "Hourly profile", "Bar chart"] else "")
+                + labels[y]
+                + suffix
+            )
+        if kind == "Scatter plot":
+            ax.set_xlabel(
+                labels[x]
+                + (
+                    " per " + unit.lower()
+                    if x in ["cnt", "registered", "casual"]
+                    else " (index)"
+                )
+            )
+        if kind in ["Bar chart", "Box plot"]:
+            ax.set_xlabel(group)
+        if kind == "Monthly trend":
+            ax.set_xlabel("Calendar month")
+    ax.set_title(f"Figure {KINDS.index(kind)+1}. {kind} · {unit} · {year}", loc="left")
     return fig
 
 
@@ -157,10 +189,28 @@ st.set_page_config(page_title="Capital Bikeshare | Statistics", layout="wide")
 st.title("Bike sharing demand")
 st.caption("Washington, DC  /  2011–2012  /  UCI Bike Sharing Dataset")
 try:
-    day, hour = load()
-except (OSError, ValueError) as exc:
+    raw_day, raw_hour = load(
+        ROOT,
+        [(ROOT / "dataset" / name).stat().st_mtime_ns for name in ["day.csv", "hour.csv"]],
+    )
+    day, hour = validate(raw_day.copy(), raw_hour.copy())
+except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
     st.error(str(exc))
-    st.info("Check dataset/day.csv and dataset/hour.csv, then reload.")
+    st.info(
+        "Analysis is paused. Inspect the original records below and restore the UCI files before calculating results."
+    )
+    if "raw_day" in globals():
+        source = st.radio("Inspect source", ["Day", "Hour"])
+        raw = raw_day if source == "Day" else raw_hour
+        field = st.selectbox("Check missing cells", ["Any column"] + list(raw.columns))
+        mask = raw.isna().any(axis=1) if field == "Any column" else raw[field].isna()
+        st.write(f"{mask.sum()} record(s) with missing values")
+        subset = raw[mask] if st.checkbox("Missing rows only", True) else raw
+        st.dataframe(subset)
+        st.download_button(
+            "Download inspected rows", subset.to_csv(index=False), "inspection.csv"
+        )
+
     st.stop()
 # Choose a table and period for the four analysis tabs.
 unit = st.sidebar.radio("Observation", ["Day", "Hour"])
@@ -177,7 +227,7 @@ st.sidebar.caption(
 a, b, c = st.columns(3)
 a.metric("Observations", f"{len(df):,}")
 b.metric("Total rentals", f"{df.cnt.sum():,}")
-c.metric("Mean per " + unit.lower(), f"{df.cnt.mean():,.1f}")
+c.metric("Mean per " + unit.lower(), f"{df.cnt.mean():,.2f}")
 explore, visual, prob, lab = st.tabs(
     [
         "Data explorer",
@@ -198,6 +248,36 @@ labels = {
 
 # Data explorer. Keep the original columns for calculations.
 with explore:
+    st.caption(
+        f"{len(df):,} rows × {16 if unit=='Day' else 17} original columns. The two tables cover the same trips."
+    )
+    with st.expander("Data dictionary and units"):
+        entries = [
+            ["instant", "Integer ID", "Row number", "Trace a record"],
+            ["dteday", "Date from text", "Calendar date", "Match tables"],
+            ["season", "Integer category", "1 to 4, below", "Compare seasons"],
+            ["yr", "Binary time", "0 = 2011, 1 = 2012", "Separate years"],
+            ["mnth", "Cyclic category", "1 to 12", "Sample by month"],
+            ["hr", "Cyclic category", "0 to 23, hourly only", "Find peak times"],
+            ["holiday", "Binary flag", "1 = holiday, 0 = other", "Check holidays"],
+            ["weekday", "Cyclic category", "0 Sun to 6 Sat", "Compare weekdays"],
+            ["workingday", "Binary flag", "1 = work, 0 = other", "Compare schedules"],
+            ["weathersit", "Integer category", "Codes 1 to 4", "Group conditions"],
+            ["temp", "Real, continuous", "Temperature index", "Measure association"],
+            ["atemp", "Real, continuous", "Feels-like index", "Compare comfort"],
+            ["hum", "Real, continuous", "Humidity / 100", "Measure moisture"],
+            ["windspeed", "Real, continuous", "Wind speed / 67", "Measure wind"],
+            ["casual", "Integer count", "Casual trips", "Check total"],
+            ["registered", "Integer count", "Member trips", "Check total"],
+            ["cnt", "Integer count", "All trips in row", "Measure demand"],
+        ]
+        st.dataframe(
+            pd.DataFrame(entries, columns=["Variable", "Type", "Unit or code", "Purpose"]),
+            hide_index=True,
+        )
+        st.write(
+            "Season 1–4 means winter, spring, summer and fall. Weather 1–4 means clear or partly cloudy, mist, light rain or snow, and severe. Tests use normalized indices. Only the preview converts humidity to percent."
+        )
     view = readable(df)
     st.caption(
         f"Each row covers one {unit.lower()}. Total rentals = casual + registered rentals."
@@ -250,6 +330,32 @@ with visual:
     bins = st.slider("Bins", 5, 60, 18) if kind == "Histogram" else 18
     fig = chart(df, kind, y, group, x, bins)
     st.pyplot(fig)
+    if kind in ["Bar chart", "Box plot"]:
+        center = "median" if kind == "Box plot" else "mean"
+        summary = df.groupby(group)[y].agg(center)
+        st.write(
+            f"{summary.idxmax()} has the highest {center} ({summary.max():,.3f}) and {summary.idxmin()} the lowest ({summary.min():,.3f}) for {labels[y]}."
+        )
+    elif kind == "Histogram":
+        counts, edges = np.histogram(df[y], bins=bins)
+        j = counts.argmax()
+        st.write(
+            f"A most frequent band runs from {edges[j]:.3f} to {edges[j+1]:.3f}, with {counts[j]:,} observations. Changing bin width can change the peak."
+        )
+    elif kind == "Hourly profile":
+        for label, part in df.groupby("Day type"):
+            series = part.groupby("hr")[y].mean()
+            st.write(
+                f"{label} peaks at {series.idxmax():02d}:00 with a mean of {series.max():,.3f} per recorded hour."
+            )
+    elif kind == "Monthly trend":
+        means = df.groupby(df.dteday.dt.to_period("M"))[y].mean()
+        st.write(f"The highest monthly average was {means.max():,.3f} in {means.idxmax()}.")
+    else:
+        r = df[y].corr(df[x])
+        st.write(
+            f"{labels[x]} and {labels[y]} have a {'positive' if r>0 else 'negative' if r<0 else 'zero'} linear correlation (r = {r:.3f}). This association cannot establish cause."
+        )
     plt.close(fig)
     st.caption(
         f"Mean {df[y].mean():.3f} • Median {df[y].median():.3f} • Sample SD {df[y].std():.3f} • IQR flags {unusual(df[y]).sum()}"
@@ -262,34 +368,67 @@ with prob:
     cutoff = st.number_input(
         "Event A • minimum rentals", 0, value=5000 if unit == "Day" else 200
     )
-    group = st.selectbox("Event B • category", GROUPS, index=1)
-    category = st.selectbox("Category value", df[group].unique().tolist())
+    event = st.radio("Event A", ["Rental threshold", "Category"], horizontal=True)
+    if event == "Category":
+        factor = st.selectbox("Event A category", GROUPS)
+        choices = df[factor].unique().tolist()
+        chosen = st.selectbox(
+            "Event A value",
+            choices,
+            index=choices.index("Summer") if "Summer" in choices else 0,
+        )
+    group = st.selectbox(
+        "Event B • category", GROUPS, index=2 if event == "Category" else 1, key=event
+    )
+    choices = df[group].unique().tolist()
+    category = st.selectbox(
+        "Category value",
+        choices,
+        index=choices.index("Working") if "Working" in choices else 0,
+    )
     rentals = np.array(df["cnt"])
-    A = rentals >= cutoff
+    A = rentals >= cutoff if event == "Rental threshold" else df[factor].eq(chosen).to_numpy()
+    description = (
+        f"at least {cutoff:,} rentals"
+        if event == "Rental threshold"
+        else f"{factor} = {chosen}"
+    )
     B = np.array(df[group] == category)
     both = A & B
 
     total = len(rentals)
     p = sum(A) / total
     joint = sum(both) / total
-    conditional = sum(both) / sum(B)
-    st.write(f"P(A) = {p:.3%}    P(not A) = {1-p:.3%}")
+    st.write(f"P(A) = {sum(A):,} / {total:,} = {p:.3%} • P(not A) = 1 − P(A) = {1-p:.3%}")
     st.write(f"P(A and B) = {sum(both)} / {total} = {joint:.3%}")
-    st.write(f"P(A given B) = {sum(both)} / {sum(B)} = {conditional:.3%}")
-
+    if sum(B):
+        st.write(f"P(A given B) = {sum(both)} / {sum(B)} = {sum(both)/sum(B):.3%}")
+        st.caption(
+            f"Among {sum(B):,} observations with {group} = {category}, {sum(both):,} met the condition {description}. A zero count cannot rule out a future event."
+        )
+    else:
+        st.warning("No observations satisfy B. Conditional probability is undefined.")
+    st.subheader("Independent draws")
     n = st.slider("Independent draws with replacement", 1, 100, 7)
     k = st.slider("Exact successes", 0, n, min(3, n))
     binom_dist = stats.binom(n=n, p=p)
     probability = binom_dist.pmf(k)
-    st.write(f"P(X = {k}) = {probability:.4%}")
+    st.latex(r"P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}")
+    st.write(f"C({n},{k}) × {p:.6f}^{k} × {1-p:.6f}^{n-k} = {probability:.4%}")
+    st.caption(f"This is the chance of exactly {k} draws satisfying {description} out of {n}.")
     st.write(
-        f"Expected successes = {binom_dist.mean():.2f}, variance = {binom_dist.var():.2f}"
+        f"Expected successes np = {binom_dist.mean():.2f}, variance np(1−p) = {binom_dist.var():.2f}"
     )
 
     mean = np.mean(rentals)
     sd = np.std(rentals, ddof=1)
+    st.subheader("Rental counts at the threshold")
+    st.write(
+        f"Uniform draw • E(Y) = ΣyP(y) = {mean:,.2f} trips • Var(Y) = Σ(y−μ)²P(y) = {np.var(rentals):,.2f} trips²"
+    )
+    st.write(f"z = ({cutoff} − 0.5 − {mean:.2f}) / {sd:.2f} = {(cutoff-.5-mean)/sd:.3f}")
     normal_dist = stats.norm(loc=mean, scale=sd)
-    estimate = 1 - normal_dist.cdf(cutoff - 0.5)
+    estimate = normal_dist.sf(cutoff - 0.5)
     st.write(f"Normal approximation for at least {cutoff} rentals = {estimate:.3%}")
     st.caption(
         "The half-unit correction approximates an integer count. Independent draws do not represent consecutive dates."
@@ -310,7 +449,14 @@ with lab:
     )
     test_data = df
     report_sample = False
-    if test in ["One-sample t", "Welch independent t", "ANOVA"]:
+    if test in [
+        "One-sample t",
+        "Welch independent t",
+        "ANOVA",
+        "Chi-square",
+        "Pearson",
+        "Spearman",
+    ]:
         report_sample = st.checkbox("Use the report sample (240 days)", value=False)
         if report_sample:
             test_data = day.groupby(["yr", "mnth"]).sample(n=10, random_state=42)
@@ -341,7 +487,10 @@ with lab:
             st.caption(
                 "This interval estimates the mean of the 731 historical dates. It does not predict a future day."
             )
-    st.caption(f"Observations in this test: {len(test_data):,}")
+    scope = (
+        "Report sample • 240 dates" if report_sample else f"Full selection • {unit} • {year}"
+    )
+    st.caption(f"{scope} • Observations in this test: {len(test_data):,}")
     alpha = st.select_slider("Significance level", options=[0.01, 0.05, 0.10], value=0.05)
     if test != "Chi-square":
         metric = st.selectbox("Outcome", METRICS, format_func=labels.get)
@@ -358,6 +507,13 @@ with lab:
             )
         null = f"mean {labels[metric]} equals {mu}"
         result = stats.ttest_1samp(values, mu)
+        st.write(
+            f"Mean {values.mean():,.3f} • Difference from benchmark {values.mean()-mu:,.3f} • SE {values.sem():,.3f}"
+        )
+        if len(values) <= 5000:
+            st.caption(
+                f"Shapiro–Wilk p = {stats.shapiro(values).pvalue:.4g}. A small p suggests non-normality."
+            )
     elif test == "Welch independent t":
         group = st.selectbox("Binary factor", ["Day type", "holiday"])
         parts = []
@@ -372,6 +528,12 @@ with lab:
                 for name in ["Working", "Other"]
             ]
         result = stats.ttest_ind(*parts, equal_var=False)
+        order = "Working minus other" if group == "Day type" else "Non-holiday minus holiday"
+        st.write(f"{order} = {parts[0].mean()-parts[1].mean():,.2f} for this selection.")
+        if report_sample and metric == "cnt" and group == "Day type":
+            st.caption(
+                f"Across all dates the gap is {day.groupby('workingday').cnt.mean().diff().iloc[1]:.2f}. The p-value below applies only to the sample."
+            )
     elif test == "ANOVA":
         group = st.selectbox("Factor", ["Season", "Weather", "mnth", "weekday"])
         st.dataframe(test_data.groupby(group)[metric].agg(["mean", "size", "std"]))
@@ -380,15 +542,29 @@ with lab:
         for name, part in test_data.groupby(group):
             parts.append(part[metric])
         result = stats.f_oneway(*parts)
+        if min(map(len, parts)) < 5:
+            st.warning(
+                "At least one group has fewer than five observations. Interpret cautiously."
+            )
+        else:
+            st.caption(
+                f"Unequal-variance ANOVA p = {stats.f_oneway(*parts,equal_var=False).pvalue:.4g}"
+            )
     elif test == "Chi-square":
         a = st.selectbox("First category", ["Season", "Weather", "Day type"])
         b = st.selectbox(
-            "Second category", [j for j in ["Season", "Weather", "Day type"] if j != a]
+            "Second category", [j for j in ["Season", "Day type", "Weather"] if j != a]
         )
         table = pd.crosstab(test_data[a], test_data[b])
         st.dataframe(table)
         null = f"{a} and {b} are independent"
         result = stats.chi2_contingency(table, correction=False)
+        st.write(
+            f"Smallest expected count = {result.expected_freq.min():.3f} • df = {result.dof}"
+        )
+        st.dataframe(
+            pd.DataFrame(result.expected_freq, index=table.index, columns=table.columns)
+        )
         if result.expected_freq.min() < 5:
             st.warning(
                 "Some expected counts are below five. The chi-square approximation may be unreliable."
@@ -405,14 +581,42 @@ with lab:
             result = stats.pearsonr(values, test_data[second])
         else:
             result = stats.spearmanr(values, test_data[second])
+    if test in ["ANOVA", "Welch independent t"]:
+        st.caption(
+            f"Median Levene p = {stats.levene(*parts).pvalue:.4g}. A small value suggests unequal spread."
+        )
+    if test in ["One-sample t", "Welch independent t"]:
+        ci = result.confidence_interval()
+        st.write(
+            f"Conventional 95% interval for {'the mean' if test=='One-sample t' else 'the difference'} = [{ci.low:,.3f}, {ci.high:,.3f}] • df = {result.df:.2f}"
+        )
+    alternatives = {
+        "One-sample t": "the mean differs from the benchmark",
+        "Welch independent t": "the two means differ",
+        "ANOVA": "at least one mean differs",
+        "Chi-square": "the categories are associated",
+        "Pearson": "the linear correlation differs from zero",
+        "Spearman": "the rank correlation differs from zero",
+    }
     st.write("H₀ • " + null)
+    st.write("H₁ • " + alternatives[test])
     st.write(f"Statistic = {result.statistic:.4f} • p = {result.pvalue:.4g}")
-    if result.pvalue < alpha:
+    if not np.isfinite(result.pvalue) or (
+        test == "Chi-square" and result.expected_freq.min() < 5
+    ):
+        st.warning("Decision withheld. Choose groups with adequate counts and variation.")
+    elif result.pvalue < alpha:
         st.info(
-            "Reject H₀. The sample provides evidence against this null at the selected level."
+            f"Reject H₀ at {alpha:.0%}. This selection supports the alternative that {alternatives[test]}."
         )
     else:
-        st.info("Fail to reject H₀. The evidence is insufficient to rule out this null.")
+        st.info(
+            f"Fail to reject H₀ at {alpha:.0%}. Insufficient evidence that {alternatives[test]}. This does not establish equality or independence."
+        )
+    if test in ["Pearson", "Spearman"]:
+        st.write(
+            f"{labels[metric]} and {labels[second]} show a {'positive' if result.statistic>0 else 'negative' if result.statistic<0 else 'zero'} {test} association. Inspect the scatter plot for unusual values and curves."
+        )
     st.caption(
         "Exploratory only. Related dates and hours weaken independence. Repeated tests increase false positives. Association cannot establish cause."
     )
@@ -426,7 +630,7 @@ with st.expander("Python examples from the notebook"):
         "Read and check the data",
         "Mean, median, mode and spread",
         "Percentiles and outliers",
-        "Group comparisons",
+        "Calendar comparisons",
         "Season and weather plots",
         "Hourly patterns",
         "Probability",
@@ -436,8 +640,8 @@ with st.expander("Python examples from the notebook"):
         "One-sample t-test",
         "Welch test",
         "ANOVA",
-        "Scatter plot and heatmap",
-        "Correlations",
+        "Chi-square",
+        "Correlations and heatmap",
     ]
     st.caption(
         "Run the notebook in order. The examples use the original data, independent of the dashboard filters."
