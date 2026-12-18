@@ -399,8 +399,10 @@ with prob:
     total = len(rentals)
     p = sum(A) / total
     joint = sum(both) / total
+    probability_b = sum(B) / total
     st.write(f"P(A) = {sum(A):,} / {total:,} = {p:.3%} • P(not A) = 1 − P(A) = {1-p:.3%}")
     st.write(f"P(A and B) = {sum(both)} / {total} = {joint:.3%}")
+    st.write(f"P(B) = {sum(B):,} / {total:,} = {probability_b:.3%}")
     if sum(B):
         st.write(f"P(A given B) = {sum(both)} / {sum(B)} = {sum(both)/sum(B):.3%}")
         st.caption(
