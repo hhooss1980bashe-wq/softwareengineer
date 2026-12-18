@@ -51,3 +51,17 @@ class Checks(unittest.TestCase):
         self.assertEqual(readable(day)["Weekday"].iloc[0], "Saturday")
         self.assertEqual(readable(hour)["Hour"].iloc[0], "00:00")
         self.assertEqual(len(list(ROOT.glob("0[1-8]_*.py"))), 8)
+
+    def test_report_after_hour_filter(self):
+        from streamlit.testing.v1 import AppTest
+        app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=45).run()
+        app.sidebar.radio[0].set_value("Hour")
+        app.sidebar.radio[1].set_value("2012")
+        app.run()
+        app.checkbox[0].check().run()
+        self.assertFalse(app.exception)
+        output = " ".join(item.value for item in app.markdown)
+        self.assertIn("4,000 rentals per day", output)
+        self.assertIn("3.2984", output)
+        self.assertIn("4,316.2", output)
+        self.assertIn("4,525.8", output)

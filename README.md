@@ -39,7 +39,7 @@ Select a year and choose day or hour. The explorer flags unusual observations. T
 
 ### Reproduce the report
 
-In the hypothesis testing lab, enable **Use the report sample (240 days)** for the benchmark, Welch and ANOVA tests. Use total rentals, a 5% level, a benchmark of 4,000, Day type for Welch and Season for ANOVA. The sample covers ten dates per month for both years. For correlations, use Day and Both years to include all 731 dates.
+In the hypothesis testing lab, enable **Use the report sample (240 days)** for the benchmark, Welch and ANOVA tests. Use total rentals, a 5% level, a benchmark of 4,000, Day type for Welch and Season for ANOVA. The sample covers ten dates per month for both years. Expand the confidence interval to see how weighting by month length estimates the historical daily mean. The report sample overrides sidebar filters for this test only. For correlations, use Day and Both years to include all 731 dates.
 
 ## Project history
 
