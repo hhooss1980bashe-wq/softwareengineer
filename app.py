@@ -538,7 +538,7 @@ with lab:
             )
     elif test == "ANOVA":
         group = st.selectbox("Factor", ["Season", "Weather", "mnth", "weekday"])
-        st.dataframe(test_data.groupby(group)[metric].agg(["mean", "size", "std"]))
+        st.dataframe(test_data.groupby(group)[metric].agg(["mean", "median","std", "size"]))
         null = "all group means are equal"
         parts = []
         for name, part in test_data.groupby(group):
