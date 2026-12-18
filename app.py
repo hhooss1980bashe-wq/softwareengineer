@@ -48,11 +48,11 @@ def validate(day, hour):
 
 
 def unusual(series):
-    Q1 = np.percentile(series, 25)
-    Q3 = np.percentile(series, 75)
-    IQR = Q3 - Q1
-    lower_bound = Q1 - 1.5 * IQR
-    upper_bound = Q3 + 1.5 * IQR
+    q1 = np.percentile(series, 25)
+    q3 = np.percentile(series, 75)
+    iqr = q3 - q1
+    lower_bound = q1 - 1.5 * iqr
+    upper_bound = q3 + 1.5 * iqr
     return (series < lower_bound) | (series > upper_bound)
 
 
@@ -150,7 +150,7 @@ def chart(df, kind, unit, year, labels, y="cnt", group="Season", x="temp", bins=
             ax.text(
                 j,
                 i,
-                f"{v:.2f}",
+                f"{float(v):.2f}",
                 ha="center",
                 va="center",
                 color="white" if abs(v) > 0.55 else navy,
@@ -304,34 +304,34 @@ def descriptive_statistics(df, unit, year, labels):
         center = "median" if kind == "Box plot" else "mean"
         summary = df.groupby(group)[y].agg(center)
         st.write(
-            f"{summary.idxmax()} has the highest {center} ({summary.max():,.3f}) and {summary.idxmin()} the lowest ({summary.min():,.3f}) for {labels[y]}."
+            f"{summary.idxmax()} has the highest {center} ({float(summary.max()):,.3f}) and {summary.idxmin()} the lowest ({float(summary.min()):,.3f}) for {labels[y]}."
         )
     elif kind == "Histogram":
         counts, edges = np.histogram(df[y], bins=bins)
         j = counts.argmax()
         st.write(
-            f"A most frequent band runs from {edges[j]:.3f} to {edges[j+1]:.3f}, with {counts[j]:,} observations. Changing bin width can change the peak."
+            f"A most frequent band runs from {float(edges[j]):.3f} to {float(edges[j+1]):.3f}, with {int(counts[j]):,} observations. Changing bin width can change the peak."
         )
     elif kind == "Hourly profile":
         for label, part in df.groupby("Day type"):
             series = part.groupby("hr")[y].mean()
             st.write(
-                f"{label} peaks at {series.idxmax():02d}:00 with a mean of {series.max():,.3f} per recorded hour."
+                f"{label} peaks at {int(series.idxmax()):02d}:00 with a mean of {float(series.max()):,.3f} per recorded hour."
             )
     elif kind == "Monthly trend":
         means = df.groupby(df.dteday.dt.to_period("M"))[y].mean()
-        st.write(f"The highest monthly average was {means.max():,.3f} in {means.idxmax()}.")
+        st.write(f"The highest monthly average was {float(means.max()):,.3f} in {means.idxmax()}.")
     else:
         r = df[y].corr(df[x])
         st.write(
-            f"{labels[x]} and {labels[y]} have a {direction(r)} linear correlation (r = {r:.3f}). This association cannot establish cause."
+            f"{labels[x]} and {labels[y]} have a {direction(float(r))} linear correlation (r = {float(r):.3f}). This association cannot establish cause."
         )
     plt.close(fig)
     data = df[y]
-    arithmetic_mean = np.mean(data)
-    median = np.median(data)
-    standard_deviation = np.std(data, ddof=1)
-    outliers = unusual(data).sum()
+    arithmetic_mean = float(np.mean(data))
+    median = float(np.median(data))
+    standard_deviation = float(np.std(data, ddof=1))
+    outliers = int(unusual(data).sum())
     st.caption(
         f"Mean {arithmetic_mean:.3f} • Median {median:.3f} • "
         f"Sample SD {standard_deviation:.3f} • IQR flags {outliers}"
@@ -377,15 +377,15 @@ def probability_calculator(df, unit):
     event_b = np.array(df[group] == category)
     # Count matching observations before calculating probabilities.
     total = len(rentals)
-    count_a = np.sum(event_a)
-    count_b = np.sum(event_b)
-    count_both = np.sum(event_a & event_b)
+    count_a = int(np.sum(event_a))
+    count_b = int(np.sum(event_b))
+    count_both = int(np.sum(event_a & event_b))
 
-    p = count_a / total
+    p = float(count_a / total)
     p_complement = 1 - p
-    p_joint = count_both / total
-    probability_b = count_b / total
-    probability_not_b = 1 - probability_b
+    p_joint = float(count_both / total)
+    probability_b = float(count_b / total)
+    probability_not_b = float(1 - probability_b)
 
     st.write(f"P(A) = {count_a:,} / {total:,} = {p:.3%} • P(not A) = 1 − P(A) = {p_complement:.3%}")
     st.write(f"P(A and B) = {count_both} / {total} = {p_joint:.3%}")
@@ -394,7 +394,7 @@ def probability_calculator(df, unit):
 
     # Given B, only observations in B belong in the denominator.
     if count_b > 0:
-        p_conditional = count_both / count_b
+        p_conditional = float(count_both / count_b)
         st.write(f"P(A given B) = {count_both} / {count_b} = {p_conditional:.3%}")
         st.caption(
             f"Among {count_b:,} observations with {group} = {category}, {count_both:,} met the condition {description}. A zero count cannot rule out a future event."
@@ -410,14 +410,14 @@ def probability_calculator(df, unit):
     st.write(f"C({n},{k}) × {p:.6f}^{k} × {1-p:.6f}^{n-k} = {probability:.4%}")
     st.caption(f"This is the chance of exactly {k} draws satisfying {description} out of {n}.")
     st.write(
-        f"Expected successes np = {binom_dist.mean():.2f}, variance np(1−p) = {binom_dist.var():.2f}"
+        f"Expected successes np = {float(binom_dist.mean()):.2f}, variance np(1−p) = {float(binom_dist.var()):.2f}"
     )
 
     # Population variance describes the selected records.
-    mean = np.mean(rentals)
-    population_variance = np.var(rentals)
+    mean = float(np.mean(rentals))
+    population_variance = float(np.var(rentals))
     # Fit the normal curve with the sample standard deviation.
-    sd = np.std(rentals, ddof=1)
+    sd = float(np.std(rentals, ddof=1))
     boundary = cutoff - 0.5
     z_score = (boundary - mean) / sd
     st.subheader("Rental counts at the threshold")
@@ -425,7 +425,7 @@ def probability_calculator(df, unit):
         f"Uniform draw • E(Y) = ΣyP(y) = {mean:,.2f} trips • Var(Y) = Σ(y−μ)²P(y) = {population_variance:,.2f} trips²"
     )
     st.write(f"z = ({cutoff} − 0.5 − {mean:.2f}) / {sd:.2f} = {z_score:.3f}")
-    estimate = stats.norm.sf(z_score)
+    estimate = float(stats.norm.sf(z_score))
     st.write(f"Normal approximation for at least {cutoff} rentals = {estimate:.3%}")
     st.caption(
         "The half-unit correction approximates an integer count. Independent draws do not represent consecutive dates."
@@ -460,16 +460,16 @@ def hypothesis_tests(df, day, unit, year, labels):
         groups = test_data.groupby(months)["cnt"]
         weights = days / len(day)
         contribution = weights * groups.mean()
-        weighted_mean = contribution.sum()
+        weighted_mean = float(contribution.sum())
 
         sample_size = groups.size()
         correction = 1 - sample_size / days
         variance_term = weights**2 * correction * groups.var() / sample_size
-        se = np.sqrt(variance_term.sum())
-        z_critical = stats.norm.ppf(0.975)
-        margin = z_critical * se
-        lower = weighted_mean - margin
-        upper = weighted_mean + margin
+        se = float(np.sqrt(variance_term.sum()))
+        z_critical = float(stats.norm.ppf(0.975))
+        margin = float(z_critical * se)
+        lower = float(weighted_mean - margin)
+        upper = float(weighted_mean + margin)
         with st.expander("Report | 95% confidence interval for daily rentals"):
             st.write(f"Weighted mean = {weighted_mean:,.1f} rentals per day")
             st.write(
@@ -486,6 +486,10 @@ def hypothesis_tests(df, day, unit, year, labels):
     )
     st.caption(f"{scope} • Observations in this test: {len(test_data):,}")
     alpha = st.select_slider("Significance level", options=[0.01, 0.05, 0.10], value=0.05)
+    metric = METRICS[0]
+    values = test_data[metric]
+    parts = []
+    second = METRICS[1]
     if test != "Chi-square":
         metric = st.selectbox("Outcome", METRICS, format_func=labels.get)
         values = test_data[metric]
@@ -514,7 +518,7 @@ def hypothesis_tests(df, day, unit, year, labels):
         )
         if len(values) <= 5000:
             st.caption(
-                f"Shapiro–Wilk p = {stats.shapiro(values).pvalue:.4g}. A small p suggests non-normality."
+                f"Shapiro–Wilk p = {float(stats.shapiro(values).pvalue):.4g}. A small p suggests non-normality."
             )
     elif test == "Welch independent t":
         group = st.selectbox("Binary factor", ["Day type", "holiday"])
@@ -534,11 +538,11 @@ def hypothesis_tests(df, day, unit, year, labels):
         parts = [group_a, group_b]
         result = stats.ttest_ind(group_a, group_b, equal_var=False)
         show_interval(result, "the difference")
-        difference = group_a.mean() - group_b.mean()
+        difference = float(group_a.mean() - group_b.mean())
         st.write(f"{order} = {difference:,.2f} for this selection.")
         if report_sample and metric == "cnt" and group == "Day type":
             daily_means = day.groupby("workingday")["cnt"].mean()
-            full_difference = daily_means[1] - daily_means[0]
+            full_difference = float(daily_means[1] - daily_means[0])
             st.caption(
                 f"Across all dates the gap is {full_difference:.2f}. The p-value below applies only to the sample."
             )
@@ -557,7 +561,7 @@ def hypothesis_tests(df, day, unit, year, labels):
             )
         else:
             st.caption(
-                f"Unequal-variance ANOVA p = {stats.f_oneway(*parts,equal_var=False).pvalue:.4g}"
+                f"Unequal-variance ANOVA p = {float(stats.f_oneway(*parts,equal_var=False).pvalue):.4g}"
             )
     elif test == "Chi-square":
         a = st.selectbox("First category", ["Season", "Weather", "Day type"])
@@ -569,7 +573,7 @@ def hypothesis_tests(df, day, unit, year, labels):
         null = f"{a} and {b} are independent"
         result = stats.chi2_contingency(table, correction=False)
         st.write(
-            f"Smallest expected count = {result.expected_freq.min():.3f} • df = {result.dof}"
+            f"Smallest expected count = {float(result.expected_freq.min()):.3f} • df = {result.dof}"
         )
         st.dataframe(
             pd.DataFrame(result.expected_freq, index=table.index, columns=table.columns)
@@ -593,7 +597,7 @@ def hypothesis_tests(df, day, unit, year, labels):
             result = stats.spearmanr(values, test_data[second])
     if test in ["ANOVA", "Welch independent t"]:
         st.caption(
-            f"Median Levene p = {stats.levene(*parts).pvalue:.4g}. A small value suggests unequal spread."
+            f"Median Levene p = {float(stats.levene(*parts).pvalue):.4g}. A small value suggests unequal spread."
         )
     alternatives = {
         "One-sample t": "the mean differs from the benchmark",
@@ -644,11 +648,11 @@ def main():
         st.error(str(exc))
         st.info("Analysis is paused. Inspect the original records below and restore the UCI files before calculating results.")
         with st.container():
-            source = st.radio("Inspect source", ["Day", "Hour"])
+            source = str(st.radio("Inspect source", ["Day", "Hour"]))
             raw = raw_day if source == "Day" else raw_hour
             field = st.selectbox("Check missing cells", ["Any column"] + list(raw.columns))
             mask = raw.isna().any(axis=1) if field == "Any column" else raw[field].isna()
-            st.write(f"{mask.sum()} record(s) with missing values")
+            st.write(f"{int(mask.sum())} record(s) with missing values")
             subset = raw[mask] if st.checkbox("Missing rows only", True) else raw
             st.dataframe(subset)
             st.download_button(
@@ -670,8 +674,8 @@ def main():
     )
     a, b, c = st.columns(3)
     a.metric("Observations", f"{len(df):,}")
-    b.metric("Total rentals", f"{df.cnt.sum():,}")
-    c.metric("Mean per " + unit.lower(), f"{df.cnt.mean():,.2f}")
+    b.metric("Total rentals", f"{int(df.cnt.sum()):,}")
+    c.metric("Mean per " + unit.lower(), f"{float(df.cnt.mean()):,.2f}")
     explore, visual, prob, lab = st.tabs(
         [
             "Data explorer",
