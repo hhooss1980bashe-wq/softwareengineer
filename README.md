@@ -1,4 +1,10 @@
-# Bike sharing demand in Washington, DC
+# Bike Sharing Demand Analysis
+
+Probability and Statistics
+
+Ahmed Hoshyar, Ronya Idris and Payam Kayfi
+
+We study completed Capital Bikeshare trips in Washington, DC, during 2011 and 2012. When did rentals peak, how did weather and the calendar relate to trips, and how accurately could 240 sampled dates estimate average demand?
 
 **[Open the live dashboard](https://dc-bike-sharing-demand.streamlit.app/)**
 
@@ -12,7 +18,7 @@ Open **app.py** for the interactive version. At the bottom of the dashboard, exp
 
 ## Run locally
 
-Extract the project first. In the project folder, use Python 3.12 or later and run these commands in the PyCharm terminal.
+Extract the project first. In the project folder, use Python 3.12–3.14 (tested with 3.14.8) and run these commands in the PyCharm terminal.
 
     python -m pip install -r requirements.txt
     python -m streamlit run app.py
@@ -38,15 +44,40 @@ Season codes 1 through 4 correspond to winter, spring, summer and fall using the
 
 ## Reproduce the findings
 
-1. **Data explorer** — Choose Day and Both years. The mean is 4,504.3 rentals per day. Expand the filters to inspect missing values or unusual observations.
+1. **Data explorer** — Choose Day and Both years. The mean is 4,504.35 rentals per day. Expand the filters to inspect missing values or unusual observations.
 2. **Descriptive statistics & visuals** — Choose Bar chart, Total rentals and Season. Summer has the highest average, about 5,644 rentals per day.
 3. **Probability calculator** — Set the threshold to 5,000. Of 731 days, 286 reached it. For seven independent draws with replacement, the probability of exactly three successes is about 28.8%.
 4. **Hypothesis testing lab** — Enable the report sample of 240 dates for the one-sample t-test, Welch test and ANOVA. Select Total rentals and 5%. Use Day type for Welch and Season for ANOVA. Expand the confidence interval to see the weighted estimate. For Pearson and Spearman use both years of daily data.
 
 The confidence interval estimates the mean across historical dates. Time dependence limits the interpretation of the tests, and correlations cannot establish causation.
 
-## Dashboard preview
+## What the results mean
 
-![Daily rental histogram from the GUI release](https://raw.githubusercontent.com/hhooss1980bashe-wq/softwareengineer/56293bc25d43a8fea836d4ef6f27679e78aff0f3/docs/gui-preview.jpg)
+- **Typical demand.** The median was 4,548 rentals per day. The middle half ran from 3,152 to 5,956. The IQR rule flagged 505 hours and zero dates. We retained possible peak hours.
+- **Timing.** The daily summer mean was 5,644.3. Working days peaked at 17:00 and other days at 13:00. Daily averages for clear or partly cloudy weather and light rain or snow were 4,876.8 and 1,803.3.
+- **Probability.** The high-demand fraction was 286/731 (39.12%), with 60.88% below the cutoff. In the probability calculator choose Category, Summer and Working to get 131/731 (17.92%). Switch to the 5,000 threshold and light rain or snow to get 0/21. This small group cannot rule out high demand in future wet weather. Independent draws gave 28.79% for exactly three successes in seven draws. The normal estimate of 39.91% concerns a single high day. The Q-Q plot shows tail departures.
+- **Sampling.** In the testing lab select the report sample. Ten dates per year-month with seed 42 give a weighted mean of 4,421.0 and an approximate 95% interval of 4,316.2 to 4,525.8 rentals per day. The equally weighted months give 4,413.7.
+- **Inference.** The one-sample comparison with 4,000 gives p = 0.00112. The sampled working-day gap is 442.8 trips (Welch p = 0.0841). Across all 731 dates the observed gap is 254.65. Seasonal ANOVA gives p = 2.79e-21. Only the benchmark and seasonal tests pass 0.05/3. The separate exploratory chi-square check of season and day type gives p = 0.5135 in the sample.
+- **Association.** Full-day Pearson coefficients for temperature, humidity and wind are 0.627, −0.101 and −0.235. Spearman coefficients are 0.622, −0.098 and −0.217. Within summer the linear temperature association is near zero. Shared timing, related dates and changes between years limit generalization.
 
-[Notebook milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v1.0-notebook) · [GUI milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v2.0-gui) · [Project history](https://github.com/hhooss1980bashe-wq/softwareengineer/commits/main/)
+The nominal 24-hour grid has 165 absent slots. Recorded hours reconcile to all daily totals. Both original files match the [UCI archive](https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip). The archive's season names conflict with its dates. We use the [UCI webpage](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset) and calendar transitions. We do not reverse the conflicting temperature scales. See report pages 3–4 for the dictionary.
+
+## Dashboard screenshots
+
+![Data explorer with daily trips and the four tabs](https://raw.githubusercontent.com/hhooss1980bashe-wq/softwareengineer/main/docs/explorer.jpg)
+
+![Daily rental histogram and dynamic interpretation](https://raw.githubusercontent.com/hhooss1980bashe-wq/softwareengineer/main/docs/histogram.jpg)
+
+## Files and verification
+
+The six-file project contains analysis.ipynb, app.py, requirements.txt, this README and the two original CSVs in dataset/. Extract it before opening the folder in PyCharm. The repository also holds the separate report, presentation, screenshots, project links and [dashboard tests](https://github.com/hhooss1980bashe-wq/softwareengineer/blob/main/tests/dashboard.py). In a full clone, run the following command after installing the requirements.
+
+    python tests/dashboard.py
+
+## Team review and history
+
+Proposed reviews are [Ahmed’s dashboard verification](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/5), [Ronya’s probability extension](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/6) and [Payam’s statistical discussion](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/7). Each student should use their own account, create a branch, make and test their change, then open a pull request for another member to review. These tasks describe intended work. The commit log records actual authorship, including Codex-assisted changes.
+
+[Notebook milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v1.0-notebook) · [GUI milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v2.0-gui) · [Project history](https://github.com/hhooss1980bashe-wq/softwareengineer/commits/main/) · [Releases](https://github.com/hhooss1980bashe-wq/softwareengineer/releases)
+
+The subsequent revision expands the worked report and presentation, adds checks for time dependence and sparse cells, and supports categorical events in the calculator.
