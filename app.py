@@ -650,7 +650,7 @@ def main():
         with st.container():
             source = str(st.radio("Inspect source", ["Day", "Hour"]))
             raw = raw_day if source == "Day" else raw_hour
-            field = st.selectbox("Check missing cells", ["Any column"] + list(raw.columns))
+            field = str(st.selectbox("Check missing cells", ["Any column"] + list(raw.columns)))
             mask = raw.isna().any(axis=1) if field == "Any column" else raw[field].isna()
             st.write(f"{int(mask.sum())} record(s) with missing values")
             subset = raw[mask] if st.checkbox("Missing rows only", True) else raw
