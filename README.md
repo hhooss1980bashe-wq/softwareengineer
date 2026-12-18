@@ -18,6 +18,20 @@ Open **analysis.ipynb** to read the calculations and explanations in order. The 
 
 Open **app.py** for the interactive version. At the bottom of the dashboard, expand **Python examples from the notebook** to see the code for a selected calculation.
 
+### Reading the Python examples
+
+Run the 39 code cells in order. Each starts with the same title you will see in the dashboard’s example menu. The notebook uses fixed data for the report. The dashboard repeats the calculations for the filters you choose.
+
+| Topic | Notebook cells | Where to look in app.py |
+| --- | --- | --- |
+| Read and check the two tables | 1–5 | `load`, `validate`, `data_explorer` |
+| Describe and plot rentals | 6–15 | `unusual`, `descriptive_statistics`, `chart` |
+| Count events and calculate probabilities | 16–23 | `probability_calculator` |
+| Sample dates and compare groups | 24–34 | `hypothesis_tests` |
+| Explore correlations | 35–39 | `chart`, `hypothesis_tests` |
+
+For example, cell 16 counts all days with light rain or snow, then counts how many of those days reached 5,000 rentals. Dividing the second count by the first gives the conditional probability. In the app, the same calculation uses the selected category and cutoff.
+
 ## Run locally
 
 Extract the project first. In the project folder, use Python 3.12–3.14 (tested with 3.14.8) and run these commands in the PyCharm terminal.

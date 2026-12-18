@@ -1,6 +1,6 @@
 from streamlit.testing.v1 import AppTest
 from pathlib import Path
-import sys, tempfile, shutil
+import sys, tempfile, shutil, json
 
 root = Path(
     sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
@@ -38,6 +38,15 @@ def setv(label, value, kind="selectbox", expected=""):
 
 
 assert len(t.tabs) == 4
+notebook = json.loads((root / "analysis.ipynb").read_text(encoding="utf8"))
+lessons = ["".join(c["source"]) for c in notebook["cells"] if c["cell_type"] == "code"]
+titles = [code.splitlines()[0].lstrip("# ") for code in lessons]
+assert len(titles) == len(set(titles)) == 39
+assert find("selectbox", "Notebook example").options == titles
+setv("Notebook example", "Sampling and confidence interval")
+assert any(code.value == lessons[23] for code in t.code)
+setv("Notebook example", "Correlations within groups")
+assert any(code.value == lessons[-1] for code in t.code)
 check("3,292,679")
 check("4,504.35")
 check("39.124%")
@@ -102,6 +111,7 @@ setv("Test", "Welch independent t", expected="254.65")
 setv("Significance level", 0.10, "select_slider", "Reject H₀")
 setv("Significance level", 0.01, "select_slider", "Fail to reject")
 setv("Use the report sample (240 days)", False, "checkbox")
+setv("Binary factor", "holiday")
 setv("Test", "Chi-square")
 setv("Second category", "Weather", expected="Decision withheld")
 setv("Observation", "Day", "radio")
