@@ -399,14 +399,17 @@ with prob:
     total = len(rentals)
     p = sum(A) / total
     joint = sum(both) / total
-    probability_b = sum(B) / total
+    count_b = sum(B)
+    probability_b = count_b / total
+    probability_not_b = 1 - probability_b
     st.write(f"P(A) = {sum(A):,} / {total:,} = {p:.3%} • P(not A) = 1 − P(A) = {1-p:.3%}")
     st.write(f"P(A and B) = {sum(both)} / {total} = {joint:.3%}")
-    st.write(f"P(B) = {sum(B):,} / {total:,} = {probability_b:.3%}")
-    if sum(B):
-        st.write(f"P(A given B) = {sum(both)} / {sum(B)} = {sum(both)/sum(B):.3%}")
+    st.write(f"P(B) = {count_b:,} / {total:,} = {probability_b:.3%}")
+    st.write(f"P(not B) = 1 − P(B) = {total - count_b:,} / {total:,} = {probability_not_b:.3%}")
+    if count_b:
+        st.write(f"P(A given B) = {sum(both)} / {count_b} = {sum(both)/count_b:.3%}")
         st.caption(
-            f"Among {sum(B):,} observations with {group} = {category}, {sum(both):,} met the condition {description}. A zero count cannot rule out a future event."
+            f"Among {count_b:,} observations with {group} = {category}, {sum(both):,} met the condition {description}. A zero count cannot rule out a future event."
         )
     else:
         st.warning("No observations satisfy B. Conditional probability is undefined.")
