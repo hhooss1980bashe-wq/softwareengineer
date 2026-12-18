@@ -93,7 +93,7 @@ In the probability calculator, choose **Day**, **Both years** and **Light rain/s
 
 Changing the rental threshold leaves the share of wet dates unchanged at 21 / 731 (2.87%). The two wet dates that reached 4,000 rentals both fell below 5,000. With only 21 wet dates, we cannot rule out higher demand on a future wet day.
 
-<!-- Codex-assisted draft for review in issue #12. -->
+<!-- Codex-assisted example for issue #12. -->
 
 ## Dashboard screenshots
 
@@ -109,13 +109,13 @@ The six-file project contains analysis.ipynb, app.py, requirements.txt, this REA
 
 ## Team review and history
 
-| Part | Team member | Responsibility |
-| --- | --- | --- |
-| 1 | Ahmed Hoshyar | [Test the dashboard and integrate the submission](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/5) |
-| 2 | Ronya Idris | [Review descriptive statistics, Figure 7 and the probability examples](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/12) |
-| 3 | Payam Kayfi | [Check the statistical conclusions and presentation](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/7) |
+| Team member | Selected work on GitHub |
+| --- | --- |
+| Ahmed Hoshyar | [Compare two demand thresholds](https://github.com/hhooss1980bashe-wq/softwareengineer/commit/52128ad) and [test the dashboard](https://github.com/hhooss1980bashe-wq/softwareengineer/pull/13) |
+| Ronya Idris | [Calculate the complement of event B](https://github.com/hhooss1980bashe-wq/softwareengineer/commit/7b769a9) and [explain wet-day probabilities](https://github.com/hhooss1980bashe-wq/softwareengineer/commit/f7e6c20) |
+| Payam Kayfi | [Add the median to the ANOVA group summary](https://github.com/hhooss1980bashe-wq/softwareengineer/pull/17) |
 
-The table lists responsibilities. The [threshold comparison](https://github.com/hhooss1980bashe-wq/softwareengineer/pull/11) is ready for review. Each member should submit their own changes through a branch and pull request. The project history records authorship and Codex-assisted changes.
+The project history includes Codex-assisted work. The final integration also adds the median and sample standard deviation to the Welch table. Welch’s test compares means. The median and standard deviation help describe each group.
 
 [Notebook milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v1.0-notebook) · [GUI milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v2.0-gui) · [Project history](https://github.com/hhooss1980bashe-wq/softwareengineer/commits/main/) · [Releases](https://github.com/hhooss1980bashe-wq/softwareengineer/releases)
 

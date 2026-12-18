@@ -45,12 +45,15 @@ check("28.7862%")
 check("39.913%")
 setv("Category value", "Light rain/snow", expected="0 / 21")
 check("P(B) = 21 / 731 = 2.873%")
+check("P(not B) = 97.127%")
 setv("Event A • minimum rentals", 4000, "number_input", "2 / 21")
 check("P(B) = 21 / 731 = 2.873%")
+check("P(not B) = 97.127%")
 check("61.833%")
 check("17.5581%")
 setv("Event A • minimum rentals", 5000, "number_input", "0 / 21")
 setv("Event A", "Category", "radio", "131 / 731")
+check("P(not B) = 31.601%")
 setv("Event A", "Rental threshold", "radio")
 setv("Event A • minimum rentals", 0, "number_input", "100.000%")
 setv("Event A • minimum rentals", 999999, "number_input", "0.000%")
@@ -82,6 +85,19 @@ for test, val in [
     ("Chi-square", "2.2951"),
 ]:
     setv("Test", test, expected=val)
+    if test in ("Welch independent t", "ANOVA"):
+        group = "Day type" if test == "Welch independent t" else "Season"
+        summary = next(
+            item.value for item in t.dataframe
+            if item.value.index.name == group
+            and list(item.value.columns) == ["mean", "median", "std", "size"]
+        )
+        assert summary["size"].sum() == 240
+        assert (summary["std"] > 0).all()
+        if group == "Day type":
+            assert summary.loc["Working", "median"] == 4543.5
+            assert summary.loc["Other", "median"] == 4212
+        print("PASS", group, "summary")
 setv("Test", "Welch independent t", expected="254.65")
 setv("Significance level", 0.10, "select_slider", "Reject H₀")
 setv("Significance level", 0.01, "select_slider", "Fail to reject")
