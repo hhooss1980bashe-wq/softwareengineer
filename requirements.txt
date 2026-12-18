@@ -3,7 +3,4 @@ numpy>=1.26,<3
 scipy>=1.14,<2
 matplotlib>=3.9,<4
 streamlit>=1.42,<2
-reportlab>=4.2,<5
-python-pptx>=1.0,<2
 jupyterlab>=4,<5
-nbconvert>=7,<8

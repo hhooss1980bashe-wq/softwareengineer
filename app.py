@@ -1,11 +1,158 @@
-from readable import readable
-import streamlit as st
-from scipy import stats
+# Run with python -m streamlit run app.py
+from pathlib import Path
+import json
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from data import ROOT, load, METRICS, GROUPS, unusual
-from charts import KINDS, chart, plt
+from scipy import stats
+import streamlit as st
 
+# 1. Read and check the two rental tables.
+ROOT = Path(__file__).resolve().parent
+SEASONS = {1: "Winter", 2: "Spring", 3: "Summer", 4: "Fall"}
+WEATHER = {1: "Clear/clouds", 2: "Mist/clouds", 3: "Light rain/snow", 4: "Severe"}
+METRICS = ["cnt", "casual", "registered", "temp", "atemp", "hum", "windspeed"]
+GROUPS = ["Season", "Weather", "Day type", "yr", "mnth", "weekday", "holiday"]
+
+
+@st.cache_data
+def load():
+    day = pd.read_csv(ROOT / "dataset/day.csv")
+    hour = pd.read_csv(ROOT / "dataset/hour.csv")
+    for table, shape, key in [
+        (day, (731, 16), ["dteday"]),
+        (hour, (17379, 17), ["dteday", "hr"]),
+    ]:
+        if table.shape != shape or table.isna().any().any() or table.duplicated(key).any():
+            raise ValueError("Check the source file dimensions, missing cells and time keys.")
+        if not (table.casual + table.registered == table.cnt).all():
+            raise ValueError("Rental components do not match total.")
+        table["dteday"] = pd.to_datetime(table.dteday, format="mixed")
+        table["Season"] = table.season.map(SEASONS)
+        table["Weather"] = table.weathersit.map(WEATHER)
+        table["Day type"] = table.workingday.map({0: "Other", 1: "Working"})
+        if table.isna().any().any():
+            raise ValueError("Check category codes or dates.")
+    totals = hour.groupby("dteday").cnt.sum()
+    if not totals.equals(day.set_index("dteday").cnt.sort_index()):
+        raise ValueError("Hourly totals disagree with daily counts.")
+    return day, hour
+
+
+def unusual(series):
+    lo, hi = series.quantile([0.25, 0.75])
+    return ~series.between(lo - 1.5 * (hi - lo), hi + 1.5 * (hi - lo))
+
+
+def readable(df):
+    view = pd.DataFrame({"Date": df.dteday.dt.strftime("%Y-%m-%d")})
+    if "hr" in df:
+        view["Hour"] = df.hr.map("{:02d}:00".format)
+    view["Weekday"] = df.dteday.dt.day_name()
+    view["Total rentals"] = df.cnt
+    view["Casual"] = df.casual
+    view["Registered"] = df.registered
+    view["Season"] = df.Season
+    view["Weather"] = df.Weather
+    view["Day type"] = np.where(
+        df.holiday == 1, "Holiday", np.where(df.workingday == 1, "Workday", "Weekend")
+    )
+    view["Humidity (%)"] = df.hum.mul(100).round(6)
+    view["Temperature index"] = df.temp
+    view["Feels-like index"] = df.atemp
+    view["Wind speed index"] = df.windspeed
+    return view
+
+
+# 2. Draw the selected chart.
+
+
+KINDS = [
+    "Histogram",
+    "Box plot",
+    "Bar chart",
+    "Scatter plot",
+    "Heatmap",
+    "Hourly profile",
+    "Monthly trend",
+]
+
+
+def chart(df, kind, y="cnt", group="Season", x="temp", bins=18):
+    fig, ax = plt.subplots(figsize=(9, 4.25), layout="constrained")
+    teal, navy = "#007E78", "#123350"
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#E1E9EB")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set_ylabel(y)
+    groups = df.groupby(group, sort=group not in ["Season", "Weather"], observed=True)[y]
+    if kind == "Histogram":
+        ax.hist(df[y], bins=bins, color=teal, edgecolor="white")
+        ax.set(xlabel=y, ylabel="Observations")
+    elif kind == "Box plot":
+        pairs = list(groups)
+        ax.boxplot(
+            [v for k, v in pairs],
+            tick_labels=[str(k) for k, v in pairs],
+            patch_artist=True,
+            boxprops=dict(facecolor="#9FDCD5"),
+            medianprops=dict(color=navy, lw=2),
+        )
+        ax.tick_params(axis="x", labelrotation=18)
+    elif kind == "Bar chart":
+        m = groups.mean()
+        bars = ax.bar(m.index.astype(str), m, color=teal, width=0.64)
+        ax.bar_label(bars, fmt="%.2f", padding=3, fontsize=9)
+        ax.set_ylabel("Mean " + y)
+        ax.margins(y=0.17)
+        ax.tick_params(axis="x", labelrotation=15)
+    elif kind == "Scatter plot":
+        ax.scatter(df[x], df[y], color=teal, s=11, alpha=0.45)
+        ax.set_xlabel(x)
+    elif kind == "Heatmap":
+        cols = list(dict.fromkeys([y, x, "temp", "hum", "windspeed", "cnt"]))
+        c = df[cols].corr()
+        ax.grid(False)
+        im = ax.imshow(c, cmap="BrBG", vmin=-1, vmax=1, aspect="auto")
+        ax.set(
+            xticks=range(len(c)),
+            yticks=range(len(c)),
+            xticklabels=cols,
+            yticklabels=cols,
+            ylabel="",
+        )
+        for (i, j), v in np.ndenumerate(c.values):
+            ax.text(
+                j,
+                i,
+                f"{v:.2f}",
+                ha="center",
+                va="center",
+                color="white" if abs(v) > 0.55 else navy,
+            )
+        fig.colorbar(im, ax=ax)
+    elif kind == "Hourly profile":
+        for label, part in df.groupby("Day type"):
+            m = part.groupby("hr")[y].mean()
+            ax.plot(
+                m.index,
+                m,
+                marker="o",
+                ms=4,
+                label=label,
+                color=teal if label == "Working" else "#C2651D",
+            )
+        ax.set(xticks=range(0, 24, 2), xlabel="Hour of day", ylabel="Mean " + y)
+        ax.legend(frameon=False)
+    else:
+        m = df.set_index("dteday")[y].resample("MS").mean()
+        ax.plot(m.index, m, color=teal, marker="o")
+        ax.set_ylabel("Mean " + y)
+        ax.tick_params(axis="x", labelrotation=20)
+    return fig
+
+
+# 3. Display the four analysis tabs.
 st.set_page_config(page_title="Capital Bikeshare | Statistics", layout="wide")
 st.title("Bike sharing demand")
 st.caption("Washington, DC  /  2011–2012  /  UCI Bike Sharing Dataset")
@@ -13,7 +160,7 @@ try:
     day, hour = load()
 except (OSError, ValueError) as exc:
     st.error(str(exc))
-    st.info("Add the original archive to dataset/ and reload this page.")
+    st.info("Check dataset/day.csv and dataset/hour.csv, then reload.")
     st.stop()
 # Choose a table and period for the four analysis tabs.
 unit = st.sidebar.radio("Observation", ["Day", "Hour"])
@@ -31,13 +178,12 @@ a, b, c = st.columns(3)
 a.metric("Observations", f"{len(df):,}")
 b.metric("Total rentals", f"{df.cnt.sum():,}")
 c.metric("Mean per " + unit.lower(), f"{df.cnt.mean():,.1f}")
-explore, visual, prob, lab, lessons = st.tabs(
+explore, visual, prob, lab = st.tabs(
     [
         "Data explorer",
         "Descriptive statistics & visuals",
         "Probability calculator",
         "Hypothesis testing lab",
-        "Python lessons",
     ]
 )
 labels = {
@@ -50,7 +196,7 @@ labels = {
     "windspeed": "Wind speed index",
 }
 
-# Lesson 01. Keep the original columns for calculations.
+# Data explorer. Keep the original columns for calculations.
 with explore:
     view = readable(df)
     st.caption(
@@ -78,29 +224,19 @@ with explore:
     st.download_button(
         "Download table as CSV", preview.to_csv(index=False), f"bike_{unit}.csv", "text/csv"
     )
-    workbook = ROOT / "dataset" / "Bike_Rentals.xlsx"
-    if workbook.exists():
-        st.download_button(
-            "Download Excel workbook (both years, daily and hourly)",
-            workbook.read_bytes(),
-            workbook.name,
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        )
+    st.link_button(
+        "Download Excel workbook (both years, daily and hourly)",
+        "https://raw.githubusercontent.com/hhooss1980bashe-wq/softwareengineer/56293bc25d43a8fea836d4ef6f27679e78aff0f3/dataset/Bike_Rentals.xlsx",
+    )
     with st.expander("Summary for selected period"):
         st.caption("Temperature and wind use normalized values. Humidity is a percentage.")
         stats_view = view.select_dtypes(include="number")
-        st.dataframe(
-            stats_view.describe().T.assign(missing=stats_view.isna().sum()).round(3)
-        )
-# Lessons 02, 03, 07 and 08. Describe and plot the selected measurements.
+        st.dataframe(stats_view.describe().T.assign(missing=stats_view.isna().sum()).round(3))
+# Descriptive statistics. Describe and plot the selected measurements.
 with visual:
-    kind = st.selectbox(
-        "Chart", [k for k in KINDS if unit == "Hour" or k != "Hourly profile"]
-    )
+    kind = st.selectbox("Chart", [k for k in KINDS if unit == "Hour" or k != "Hourly profile"])
     y = st.selectbox("Measure", METRICS, format_func=labels.get)
-    group = (
-        st.selectbox("Group by", GROUPS) if kind in ["Bar chart", "Box plot"] else "Season"
-    )
+    group = st.selectbox("Group by", GROUPS) if kind in ["Bar chart", "Box plot"] else "Season"
     x = (
         st.selectbox(
             "Horizontal variable",
@@ -121,7 +257,7 @@ with visual:
     if kind in ["Box plot", "Bar chart"]:
         st.dataframe(df.groupby(group)[y].agg(["size", "mean", "median", "std"]))
 
-# Lessons 04 and 05. Here event A uses the rental cutoff selected by the user.
+# Probability. Here event A uses the rental cutoff selected by the user.
 with prob:
     cutoff = st.number_input(
         "Event A • minimum rentals", 0, value=5000 if unit == "Day" else 200
@@ -159,7 +295,7 @@ with prob:
         "The half-unit correction approximates an integer count. Independent draws do not represent consecutive dates."
     )
 
-# Lessons 06 and 07. Choose a test and compare its p-value with alpha.
+# Inference. Choose a test and compare its p-value with alpha.
 with lab:
     test = st.selectbox(
         "Test",
@@ -178,8 +314,12 @@ with lab:
         report_sample = st.checkbox("Use the report sample (240 days)", value=False)
         if report_sample:
             test_data = day.groupby(["yr", "mnth"]).sample(n=10, random_state=42)
-            st.info("Only this test uses the report sample. It includes 10 days from each month of both years, regardless of sidebar filters.")
-            st.caption("For the report, select Total rentals and 5%. Use 4000 for the benchmark, Day type for Welch and Season for ANOVA. The adjusted cutoff for three tests is 0.05 / 3.")
+            st.info(
+                "Only this test uses the report sample. It includes 10 days from each month of both years, regardless of sidebar filters."
+            )
+            st.caption(
+                "For the report, select Total rentals and 5%. Use 4000 for the benchmark, Day type for Welch and Season for ANOVA. The adjusted cutoff for three tests is 0.05 / 3."
+            )
     if report_sample:
         # Use month lengths for the interval, as in notebook section 5.
         months = ["yr", "mnth"]
@@ -192,9 +332,15 @@ with lab:
         margin = stats.norm.ppf(0.975) * np.sqrt(variance)
         with st.expander("Report | 95% confidence interval for daily rentals"):
             st.write(f"Weighted mean = {weighted_mean:,.1f} rentals per day")
-            st.write(f"95% interval from {weighted_mean-margin:,.1f} to {weighted_mean+margin:,.1f}")
-            st.write("We sampled 10 dates without replacement from each of 24 months. Longer months receive more weight in the interval. The benchmark test gives each month equal weight.")
-            st.caption("This interval estimates the mean of the 731 historical dates. It does not predict a future day.")
+            st.write(
+                f"95% interval from {weighted_mean-margin:,.1f} to {weighted_mean+margin:,.1f}"
+            )
+            st.write(
+                "We sampled 10 dates without replacement from each of 24 months. Longer months receive more weight in the interval. The benchmark test gives each month equal weight."
+            )
+            st.caption(
+                "This interval estimates the mean of the 731 historical dates. It does not predict a future day."
+            )
     st.caption(f"Observations in this test: {len(test_data):,}")
     alpha = st.select_slider("Significance level", options=[0.01, 0.05, 0.10], value=0.05)
     if test != "Chi-square":
@@ -207,7 +353,9 @@ with lab:
         else:
             daily = report_sample or unit == "Day"
             default_mean = (4000.0 if daily else 180.0) if metric == "cnt" else 0.0
-            mu = st.number_input("Hypothesized mean", value=default_mean, key=f"mean_{metric}_{daily}")
+            mu = st.number_input(
+                "Hypothesized mean", value=default_mean, key=f"mean_{metric}_{daily}"
+            )
         null = f"mean {labels[metric]} equals {mu}"
         result = stats.ttest_1samp(values, mu)
     elif test == "Welch independent t":
@@ -219,7 +367,10 @@ with lab:
         null = "both group means are equal"
         if group == "Day type":
             # Match the report's subtraction order, working minus other.
-            parts = [test_data.loc[test_data[group] == name, metric] for name in ["Working", "Other"]]
+            parts = [
+                test_data.loc[test_data[group] == name, metric]
+                for name in ["Working", "Other"]
+            ]
         result = stats.ttest_ind(*parts, equal_var=False)
     elif test == "ANOVA":
         group = st.selectbox("Factor", ["Season", "Weather", "mnth", "weekday"])
@@ -266,15 +417,30 @@ with lab:
         "Exploratory only. Related dates and hours weaken independence. Repeated tests increase false positives. Association cannot establish cause."
     )
 
-with lessons:
-    st.subheader("Study one calculation at a time")
-    st.write(
-        "Run each numbered file separately in PyCharm. The lessons use both years of daily records, regardless of the sidebar filters."
+
+# Show the actual notebook code without running it inside the web app.
+with st.expander("Python examples from the notebook"):
+    notebook = json.loads((ROOT / "analysis.ipynb").read_text(encoding="utf8"))
+    examples = [cell for cell in notebook["cells"] if cell["cell_type"] == "code"]
+    titles = [
+        "Read and check the data",
+        "Mean, median, mode and spread",
+        "Percentiles and outliers",
+        "Group comparisons",
+        "Season and weather plots",
+        "Hourly patterns",
+        "Probability",
+        "Binomial distribution",
+        "Normal distribution",
+        "Sampling and confidence interval",
+        "One-sample t-test",
+        "Welch test",
+        "ANOVA",
+        "Scatter plot and heatmap",
+        "Correlations",
+    ]
+    st.caption(
+        "Run the notebook in order. The examples use the original data, independent of the dashboard filters."
     )
-    files = sorted(ROOT.glob("0[1-8]_*.py"))
-    if files:
-        selected = st.selectbox("Lesson", [file.name for file in files])
-        source = (ROOT / selected).read_text(encoding="utf8")
-        st.code(source, language="python")
-    else:
-        st.info("Keep the numbered lesson files in the same folder as app.py.")
+    selected = st.selectbox("Notebook example", titles)
+    st.code("".join(examples[titles.index(selected)]["source"]), language="python")

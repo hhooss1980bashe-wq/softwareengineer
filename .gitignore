@@ -1,8 +1,5 @@
 __pycache__/
 .venv/
 .ipynb_checkpoints/
-dataset/*.csv
-dataset/*.zip
-*.tmp
-figures/
 .idea/
+*.tmp
