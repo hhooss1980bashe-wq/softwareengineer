@@ -94,7 +94,13 @@ The six-file project contains analysis.ipynb, app.py, requirements.txt, this REA
 
 ## Team review and history
 
-Proposed reviews are [Ahmed’s dashboard verification](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/5), [Ronya’s probability extension](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/6) and [Payam’s statistical discussion](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/7). Each student should use their own account, create a branch, make and test their change, then open a pull request for another member to review. These tasks describe intended work. The commit log records actual authorship, including Codex-assisted changes.
+| Part | Team member | Responsibility |
+| --- | --- | --- |
+| 1 | Ahmed Hoshyar | [Test the dashboard and integrate the submission](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/5) |
+| 2 | Ronya Idris | [Review descriptive statistics, Figure 7 and the probability examples](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/12) |
+| 3 | Payam Kayfi | [Check the statistical conclusions and presentation](https://github.com/hhooss1980bashe-wq/softwareengineer/issues/7) |
+
+The table lists responsibilities. The [threshold comparison](https://github.com/hhooss1980bashe-wq/softwareengineer/pull/11) is ready for review. Each member should submit their own changes through a branch and pull request. The project history records authorship and Codex-assisted changes.
 
 [Notebook milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v1.0-notebook) · [GUI milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v2.0-gui) · [Project history](https://github.com/hhooss1980bashe-wq/softwareengineer/commits/main/) · [Releases](https://github.com/hhooss1980bashe-wq/softwareengineer/releases)
 
