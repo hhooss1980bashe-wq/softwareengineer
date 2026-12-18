@@ -173,19 +173,42 @@ with lab:
         ],
     )
     test_data = df
+    report_sample = False
     if test in ["One-sample t", "Welch independent t", "ANOVA"]:
-        if st.checkbox("Use the report sample (240 days)", value=False):
+        report_sample = st.checkbox("Use the report sample (240 days)", value=False)
+        if report_sample:
             test_data = day.groupby(["yr", "mnth"]).sample(n=10, random_state=42)
             st.info("Only this test uses the report sample. It includes 10 days from each month of both years, regardless of sidebar filters.")
             st.caption("For the report, select Total rentals and 5%. Use 4000 for the benchmark, Day type for Welch and Season for ANOVA. The adjusted cutoff for three tests is 0.05 / 3.")
+    if report_sample:
+        # Use month lengths for the interval, as in notebook section 5.
+        months = ["yr", "mnth"]
+        counts = day.groupby(months).size()
+        groups = test_data.groupby(months)["cnt"]
+        weights = counts / len(day)
+        weighted_mean = sum(weights * groups.mean())
+        correction = 1 - groups.size() / counts
+        variance = sum(weights**2 * correction * groups.var() / groups.size())
+        margin = stats.norm.ppf(0.975) * np.sqrt(variance)
+        with st.expander("Report | 95% confidence interval for daily rentals"):
+            st.write(f"Weighted mean = {weighted_mean:,.1f} rentals per day")
+            st.write(f"95% interval from {weighted_mean-margin:,.1f} to {weighted_mean+margin:,.1f}")
+            st.write("We sampled 10 dates without replacement from each of 24 months. Longer months receive more weight in the interval. The benchmark test gives each month equal weight.")
+            st.caption("This interval estimates the mean of the 731 historical dates. It does not predict a future day.")
     st.caption(f"Observations in this test: {len(test_data):,}")
     alpha = st.select_slider("Significance level", options=[0.01, 0.05, 0.10], value=0.05)
     if test != "Chi-square":
         metric = st.selectbox("Outcome", METRICS, format_func=labels.get)
         values = test_data[metric]
     if test == "One-sample t":
-        mu = st.number_input("Hypothesized mean", value=4000.0 if unit == "Day" else 180.0)
-        null = f"mean {metric} equals {mu}"
+        if report_sample and metric == "cnt":
+            mu = 4000.0
+            st.write("Report benchmark = 4,000 rentals per day")
+        else:
+            daily = report_sample or unit == "Day"
+            default_mean = (4000.0 if daily else 180.0) if metric == "cnt" else 0.0
+            mu = st.number_input("Hypothesized mean", value=default_mean, key=f"mean_{metric}_{daily}")
+        null = f"mean {labels[metric]} equals {mu}"
         result = stats.ttest_1samp(values, mu)
     elif test == "Welch independent t":
         group = st.selectbox("Binary factor", ["Day type", "holiday"])
