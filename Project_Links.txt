@@ -1,0 +1,29 @@
+Bike Sharing Demand Analysis
+Probability and Statistics
+Ahmed Hoshyar, Ronya Idris and Payam Kayfi
+
+Interactive dashboard
+https://dc-bike-sharing-demand.streamlit.app/
+
+Public GitHub repository
+https://github.com/hhooss1980bashe-wq/softwareengineer
+
+Executed Python notebook
+https://github.com/hhooss1980bashe-wq/softwareengineer/blob/main/analysis.ipynb
+
+Statistical report
+https://github.com/hhooss1980bashe-wq/softwareengineer/blob/main/Bike_Sharing_Report.pdf
+
+PowerPoint with presenter notes
+https://raw.githubusercontent.com/hhooss1980bashe-wq/softwareengineer/main/Bike_Sharing_Presentation.pptx
+
+UCI Bike Sharing data
+https://doi.org/10.24432/C5W894
+
+For local use extract Bike_Sharing_PyCharm.zip and open the project folder in PyCharm.
+Run python -m pip install -r requirements.txt
+Run python -m streamlit run app.py
+Open analysis.ipynb inside the extracted folder to rerun the notebook with both CSV files.
+
+For the report sample use the testing lab, select the 240 dates, Total rentals and 5%.
+For the joint probability use Day, Both years, Category, Summer and Working.
