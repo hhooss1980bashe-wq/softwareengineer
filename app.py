@@ -400,6 +400,8 @@ with prob:
     p = sum(A) / total
     joint = sum(both) / total
     probability_b = sum(B) / total
+    probability_not_b = 1 - probability_b
+    st.write(f"P(not B) = {probability_not_b:.3%}")
     st.write(f"P(A) = {sum(A):,} / {total:,} = {p:.3%} • P(not A) = 1 − P(A) = {1-p:.3%}")
     st.write(f"P(A and B) = {sum(both)} / {total} = {joint:.3%}")
     st.write(f"P(B) = {sum(B):,} / {total:,} = {probability_b:.3%}")
