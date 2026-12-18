@@ -3,3 +3,7 @@ __pycache__/
 .ipynb_checkpoints/
 .idea/
 *.tmp
+
+# Submitted separately by email
+/Bike_Sharing_Report.pdf
+/Bike_Sharing_Presentation.pptx

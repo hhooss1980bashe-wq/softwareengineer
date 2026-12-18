@@ -8,7 +8,9 @@ We study completed Capital Bikeshare trips in Washington, DC, during 2011 and 20
 
 **[Open the live dashboard](https://dc-bike-sharing-demand.streamlit.app/)**
 
-[Statistical notebook](analysis.ipynb) · [PDF report](https://github.com/hhooss1980bashe-wq/softwareengineer/blob/main/Bike_Sharing_Report.pdf) · [PowerPoint slides](https://github.com/hhooss1980bashe-wq/softwareengineer/blob/main/Bike_Sharing_Presentation.pptx)
+[Statistical notebook](analysis.ipynb) · [Dashboard code](app.py)
+
+The PDF report and PowerPoint slides are submitted separately by email.
 
 ## Where to start
 
@@ -101,7 +103,7 @@ Changing the rental threshold leaves the share of wet dates unchanged at 21 / 73
 
 ## Files and verification
 
-The six-file project contains analysis.ipynb, app.py, requirements.txt, this README and the two original CSVs in dataset/. Extract it before opening the folder in PyCharm. The repository also holds the separate report, presentation, screenshots, project links and [dashboard tests](https://github.com/hhooss1980bashe-wq/softwareengineer/blob/main/tests/dashboard.py). In a full clone, run the following command after installing the requirements.
+The six-file project contains analysis.ipynb, app.py, requirements.txt, this README and the two original CSVs in dataset/. Extract it before opening the folder in PyCharm. The repository also includes screenshots, project links and [dashboard tests](https://github.com/hhooss1980bashe-wq/softwareengineer/blob/main/tests/dashboard.py). In a full clone, run the following command after installing the requirements.
 
     python tests/dashboard.py
 
@@ -117,4 +119,4 @@ The table lists responsibilities. The [threshold comparison](https://github.com/
 
 [Notebook milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v1.0-notebook) · [GUI milestone](https://github.com/hhooss1980bashe-wq/softwareengineer/tree/v2.0-gui) · [Project history](https://github.com/hhooss1980bashe-wq/softwareengineer/commits/main/) · [Releases](https://github.com/hhooss1980bashe-wq/softwareengineer/releases)
 
-The subsequent revision expands the worked report and presentation, adds checks for time dependence and sparse cells, and supports categorical events in the calculator.
+The current analysis includes checks for time dependence and sparse cells. The calculator supports categorical events.
