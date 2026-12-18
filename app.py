@@ -172,10 +172,17 @@ with lab:
             "Spearman",
         ],
     )
+    test_data = df
+    if test in ["One-sample t", "Welch independent t", "ANOVA"]:
+        if st.checkbox("Use the report sample (240 days)", value=False):
+            test_data = day.groupby(["yr", "mnth"]).sample(n=10, random_state=42)
+            st.info("Only this test uses the report sample. It includes 10 days from each month of both years, regardless of sidebar filters.")
+            st.caption("For the report, select Total rentals and 5%. Use 4000 for the benchmark, Day type for Welch and Season for ANOVA. The adjusted cutoff for three tests is 0.05 / 3.")
+    st.caption(f"Observations in this test: {len(test_data):,}")
     alpha = st.select_slider("Significance level", options=[0.01, 0.05, 0.10], value=0.05)
     if test != "Chi-square":
         metric = st.selectbox("Outcome", METRICS, format_func=labels.get)
-        values = df[metric]
+        values = test_data[metric]
     if test == "One-sample t":
         mu = st.number_input("Hypothesized mean", value=4000.0 if unit == "Day" else 180.0)
         null = f"mean {metric} equals {mu}"
@@ -183,17 +190,20 @@ with lab:
     elif test == "Welch independent t":
         group = st.selectbox("Binary factor", ["Day type", "holiday"])
         parts = []
-        for name, part in df.groupby(group):
+        for name, part in test_data.groupby(group):
             parts.append(part[metric])
-        st.dataframe(df.groupby(group)[metric].agg(["mean", "size"]))
+        st.dataframe(test_data.groupby(group)[metric].agg(["mean", "size"]))
         null = "both group means are equal"
+        if group == "Day type":
+            # Match the report's subtraction order, working minus other.
+            parts = [test_data.loc[test_data[group] == name, metric] for name in ["Working", "Other"]]
         result = stats.ttest_ind(*parts, equal_var=False)
     elif test == "ANOVA":
         group = st.selectbox("Factor", ["Season", "Weather", "mnth", "weekday"])
-        st.dataframe(df.groupby(group)[metric].agg(["mean", "size", "std"]))
+        st.dataframe(test_data.groupby(group)[metric].agg(["mean", "size", "std"]))
         null = "all group means are equal"
         parts = []
-        for name, part in df.groupby(group):
+        for name, part in test_data.groupby(group):
             parts.append(part[metric])
         result = stats.f_oneway(*parts)
     elif test == "Chi-square":
@@ -201,7 +211,7 @@ with lab:
         b = st.selectbox(
             "Second category", [j for j in ["Season", "Weather", "Day type"] if j != a]
         )
-        table = pd.crosstab(df[a], df[b])
+        table = pd.crosstab(test_data[a], test_data[b])
         st.dataframe(table)
         null = f"{a} and {b} are independent"
         result = stats.chi2_contingency(table, correction=False)
@@ -218,9 +228,9 @@ with lab:
         )
         null = f"{test} correlation is zero"
         if test == "Pearson":
-            result = stats.pearsonr(values, df[second])
+            result = stats.pearsonr(values, test_data[second])
         else:
-            result = stats.spearmanr(values, df[second])
+            result = stats.spearmanr(values, test_data[second])
     st.write("H₀ • " + null)
     st.write(f"Statistic = {result.statistic:.4f} • p = {result.pvalue:.4g}")
     if result.pvalue < alpha:

@@ -7,14 +7,14 @@ day = daily_rentals()
 data = np.array(day["Total rentals"])
 
 # 1. Select seven dates independently, replacing each date after drawing it.
-# What is the chance of exactly five clear/cloudy days?
+# What is the chance of exactly three high-demand days?
 n = 7
-k = 5
-p = sum(day["Weather"] == "Clear/clouds") / len(day)
+k = 3
+p = sum(data >= 5000) / len(day)
 binom_dist = stats.binom(n=n, p=p)
 probability = binom_dist.pmf(k)
-print("P(X = 5):", round(probability, 5))
-print("Expected clear/cloudy days:", round(binom_dist.mean(), 2))
+print("P(X = 3):", round(probability, 5))
+print("Expected high-demand days:", round(binom_dist.mean(), 2))
 print("Variance:", round(binom_dist.var(), 2))
 
 # 2. Compare actual high demand with a normal approximation.

@@ -1,29 +1,25 @@
-# Pick a day at random. How likely is clear or partly cloudy weather?
+# Lesson 04. Choose one of the 731 dates at random.
 from readable import daily_rentals
 
 day = daily_rentals()
 n = len(day)
 
-# 1. A means clear/clouds. B means summer.
-# Each comparison gives True or False for each day. True counts as 1.
-A = day["Weather"] == "Clear/clouds"
-B = day["Season"] == "Summer"
-both = A & B
+# 1. True counts as 1. Divide the number of high-demand days by all days.
+high = day["Total rentals"] >= 5000
+p = sum(high) / n
+print("Days with at least 5000 rentals:", sum(high), "out of", n)
+print("P(high demand):", round(p, 4))
+print("P(below 5000):", round(1 - p, 4))
 
-print("All days:", n)
-print("Clear/cloudy days:", sum(A))
-print("Summer days:", sum(B))
-print("Clear/cloudy summer days:", sum(both))
+# 2. Joint probability. Both conditions must hold on the same date.
+summer = day["Season"] == "Summer"
+working = day["Day type"] == "Workday"
+joint = sum(summer & working) / n
+print("P(summer and workday):", round(joint, 4))
 
-# 2. For the joint probability, divide by all days.
-p_A = sum(A) / n
-p_both = sum(both) / n
-print("P(A):", round(p_A, 4))
-print("P(not A):", round(1 - p_A, 4))
-print("P(A and B):", round(p_both, 4))
-
-# 3. Given summer, only summer days belong in the denominator.
-p_given = sum(both) / sum(B)
-print("P(A given B):", round(p_given, 4))
-
-# Try replacing Summer with Winter. Which denominator changes?
+# 3. Conditional probability. Only the 21 wet days belong in the denominator.
+wet = day["Weather"] == "Light rain/snow"
+conditional = sum(high & wet) / sum(wet)
+print("High-demand wet days:", sum(high & wet), "out of", sum(wet))
+print("P(high demand given light rain or snow):", conditional)
+# Zero observed cases do not make high demand impossible in future wet weather.

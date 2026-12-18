@@ -20,9 +20,9 @@ Run one file at a time. Each lesson starts from the same daily records. You can 
 | 01_dataset.py | What does one row mean? | On January 1, 331 casual plus 654 registered rentals gives 985. |
 | 02_mean_median_mode.py | Why does the mean change when you include more days? | The first five days average 1,259.4. All 731 average 4,504.35. The median is 4,548. |
 | 03_variance_standard_deviation.py | Why use ddof=1? | Sample variance divides by 730. Sample SD is 1,937.21 rentals. |
-| 04_probability.py | Which days count in the denominator? | For clear/cloudy summer days, the joint probability uses 136/731. Given summer, use 136/188. |
-| 05_distributions.py | What counts as a success? | Five clear/cloudy days in seven independent draws has probability 0.28772. |
-| 06_hypothesis_testing.py | What does the test compare? | Test a mean of 4,000 at 5%. The t statistic is 7.039. Nearby days can be related, so interpret cautiously. |
+| 04_probability.py | What changes when we condition on wet weather? | The denominator falls from 731 to 21 days. None of those 21 reached 5,000 rentals. |
+| 05_distributions.py | What counts as a success? | The chance of exactly three high-demand days in seven independent draws with replacement is about 28.8%. |
+| 06_hypothesis_testing.py | What does the test compare? | Test a mean of 4,000 at 5%. The t statistic is 3.298 using 240 sampled dates. Nearby days can be related, so interpret cautiously. |
 | 07_correlation.py | What does a positive r mean? | Warmer days tend to have more rentals. The correlation of 0.627 does not establish cause. |
 | 08_graphs.py | What does each dot represent? | Each dot is a single date. Close the figures after viewing them. |
 
@@ -31,8 +31,8 @@ Run one file at a time. Each lesson starts from the same daily records. You can 
 Run Start.cmd and open the local address shown in the terminal. Select Day and Both years.
 The Python lessons tab displays the same eight scripts. The other tabs use the filters you select.
 For lesson 05, compare the observed fraction of at least 5,000 rentals with the probability calculator.
-The lesson's binomial example uses weather. The GUI uses the selected rental threshold as its success event.
-For lesson 06, select One-sample t, Total rentals and 4000.
+Set seven draws and three successes. Each success means at least 5,000 rentals.
+For lesson 06, select One-sample t, enable the report sample, and choose Total rentals and 4000. With the sample off, the test uses all selected records.
 For lesson 07, select Pearson, Total rentals and Temperature index.
 
 The notebook contains the full analysis including sampling and additional tests.

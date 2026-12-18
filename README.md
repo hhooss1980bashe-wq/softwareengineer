@@ -37,6 +37,10 @@ Fanaee-T, H. (2013). [Bike Sharing](https://doi.org/10.24432/C5W894). UCI Machin
 
 Select a year and choose day or hour. The explorer flags unusual observations. The visuals tab builds charts for selected variables. The probability tab changes the demand cutoff and event conditions. The testing lab supports one-sample and Welch t tests, ANOVA, chi-square, Pearson and Spearman methods at 1%, 5% and 10%.
 
+### Reproduce the report
+
+In the hypothesis testing lab, enable **Use the report sample (240 days)** for the benchmark, Welch and ANOVA tests. Use total rentals, a 5% level, a benchmark of 4,000, Day type for Welch and Season for ANOVA. The sample covers ten dates per month for both years. For correlations, use Day and Both years to include all 731 dates.
+
 ## Project history
 
 [View commits on GitHub](https://github.com/hhooss1980bashe-wq/softwareengineer/commits/main/). Each team member should document their own contribution through a pull request.
