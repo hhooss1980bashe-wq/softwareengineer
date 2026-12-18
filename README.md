@@ -80,6 +80,19 @@ On working days, average rentals dipped at midday between two peaks. On weekends
 
 The nominal 24-hour grid has 165 absent slots. Recorded hours reconcile to all daily totals. Both original files match the [UCI archive](https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip). The archive's season names conflict with its dates. We use the [UCI webpage](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset) and calendar transitions. We do not reverse the conflicting temperature scales. See report pages 3–4 for the dictionary.
 
+### How does the rental threshold affect wet days?
+
+In the probability calculator, choose **Day**, **Both years** and **Light rain/snow** under Weather. Compare the same 21 wet dates at two rental thresholds.
+
+| Minimum rentals | All dates | Dates with light rain or snow |
+| --- | ---: | ---: |
+| 4,000 | 452 / 731 (61.83%) | 2 / 21 (9.52%) |
+| 5,000 | 286 / 731 (39.12%) | 0 / 21 (0%) |
+
+Changing the rental threshold leaves the share of wet dates unchanged at 21 / 731 (2.87%). The two wet dates that reached 4,000 rentals both fell below 5,000. With only 21 wet dates, we cannot rule out higher demand on a future wet day.
+
+<!-- Codex-assisted draft for review in issue #12. -->
+
 ## Dashboard screenshots
 
 ![Data explorer with daily trips and the four tabs](https://raw.githubusercontent.com/hhooss1980bashe-wq/softwareengineer/main/docs/explorer.jpg)
